@@ -1,0 +1,289 @@
+---
+title: "Distribution of Cuckoo Egg Species"
+author: "Ameenat ADERIBIGBE"
+format: typst
+date: 2026-12-30
+---
+
+# Introduction
+
+Measurements such as egg length and breadth can be used to examine differences in egg size and understand patterns of variation within and between bird species.
+
+![Cuckoo Egg](Cuck_egg.jpg)
+
+This project examines the dimensions of cuckoo eggs using a dataset 
+containing measurements from 120 eggs belonging to six cuckoo-associated
+bird species: **hedge sparrow**, **meadow pipit**, **pied wagtail**, 
+**robin**, **tree pipit** and **wren**. The dataset contains 
+measurements of egg length and breadth, which are expressed in 
+millimetres (mm).
+
+The analysis focuses on exploring the distribution of egg dimensions 
+across the six species and determining whether significant differences 
+exist in their mean egg length and breadth. Descriptive statistics and 
+graphical methods are used to summarise and visualise the data, while 
+one-way Analysis of Variance (ANOVA) and post-hoc comparisons are 
+applied to investigate differences among species.
+
+# Data Importation
+
+The necessary packages where installed and loaded  using the 
+`install.packages()` and the `library()` function. 
+
+The `DAAG package` was installed and loaded into the R environment to access the cuckoo egg dataset. The dataset was then assigned to an object named `cuckoo_tbl` for subsequent analysis.
+
+```{r}
+#| warning: false
+#| message: false
+
+options(repos = c(CRAN = "https://cloud.r-project.org"))
+install.packages(c("rbibutils", "Rdpack"))
+install.packages("DAAG")
+library(tidyverse)
+library(DAAG)
+```
+# Data Structure
+
+The dataset contains 120 observations representing individual eggs. The main variables used in this analysis are:
+
+- Length: The length of each egg, measured in millimetres.
+
+- Breadth: The breadth of each egg, measured in millimetres.
+
+- Species: The bird species associated with each egg.
+
+# Data Inspection and Cleaning
+
+The dataset was inspected to understand its structure, variable types and characteristics before analysis. The `id` variable was removed because it served only as an identifier for individual observations and was not required for the statistical analysis. The remaining variables used in the project were `length`, `breadth` and `species`and the dataset was assigned `cck_tbl`
+```{r}
+# Cuckoo Dataset
+data("cuckoos")
+cuckoo_tbl <- cuckoos
+
+# Data structure
+str(cuckoo_tbl)
+summary(cuckoo_tbl)
+head(cuckoo_tbl)
+tail(cuckoo_tbl)
+
+#Removing column 'id' from cuckoo dataset
+cck_tbl <- cuckoo_tbl |>
+  select(-id)
+cck_tbl
+```
+
+
+The length and breadth variables were retained as numerical 
+measurements, while species was treated as a categorical variable. The 
+prepared dataset was subsequently used for descriptive statistical 
+analysis, graphical exploration and inferential statistical testing.
+
+# Data Analysis
+## Descriptive Statistics
+
+
+Descriptive statistical analysis was conducted to summarise the 
+dimensions of the 120 cuckoo eggs  at **individual and species 
+levels**. 
+
+```{r}
+#Frequency of egg by species
+cck_tbl |>
+  count(species)
+```
+
+The mean values represented the average egg length and breadth, while the minimum and maximum values indicated the range of measurements recorded. Standard deviation was used to examine the degree of variation in egg dimensions. The function used are `mean()`, `min()`, `max()` and `sd()`. For all the 120 egg species sampled, the average length and breadth estimated is **22.45mm** and **16.55mm** respectively. 
+
+```{r}
+#Overall descriptive statistics
+#individual
+cck_tbl |>
+  summarise(
+    mean_length = mean(length),
+    mean_breadth = mean(breadth),
+    minimum_length = min(length),
+    maximum_length = max(length),
+    minimum_breadth = min(breadth),
+    maximum_breadth = max(breadth),
+    sd_len = sd(length),
+    sd_br = sd(breadth)
+    )
+```
+
+At species level, hedge sparrow has the highest mean egg length **(23.11 mm)**, closely followed by tree pipit **(23.08 mm)**, while Wren had the lowest mean egg length **(21.12 mm)**. Similarly with the egg breadth, hedge sparrow had the highest mean **(16.76 mm)**, followed by meadow pipit **(16.74 mm)** and Wren had the lowest **(15.83 mm)**.
+
+Pied wagtail had the highest standard deviation for egg length 
+**(1.07 mm)**, whereas robin had the highest standard deviation 
+for egg breadth **(0.55 mm)**.
+
+```{r}
+#descriptive at species level
+cck_tbl |>
+  summarise(
+    .by = species,
+    mean_length = mean(length),
+    mean_breadth = mean(breadth),
+    minimum_length = min(length),
+    maximun_length = max(length),
+    minimum_breadth = min(breadth),
+    maximun_breadth = max(breadth),
+    sd_length = sd(length),
+    sd_breadth = sd(breadth)
+  )
+```
+
+# Data Visualization
+
+The `ggplot()` function  was used to create the visualisations. Four graphical methods were used to explore the cuckoo egg dataset:
+
+1. **Column Chart:** `geom_col()` was used to compare the average egg length across the six species. The `summarise()` function calculated the mean egg length for each species, while `labs()` and `theme_classic()` were used to customise the chart.
+
+2. **Bar Chart:** `geom_bar()` was used to display the frequency of egg observations across the six species. 
+
+3. **Boxplot:** `geom_boxplot()` was used to visualise the distribution of egg breadth measurements across the six species. It provides a graphical summary of the median, interquartile range, spread and potential outliers.
+
+4. **Scatterplot:** `geom_point()` was used to examine the relationship between egg length and breadth. The `geom_smooth()` function, with `method = "lm"`, added a fitted linear regression line to show the general linear trend between the two measurements.
+
+## Frequency Distribution of Cuckoo Egg Species
+The bar chart illustrates the average egg length (in millimeters) across six bird species.
+
+```{r}
+#| fig-cap: "Frequency Distribution of Cuckoo Egg Species"
+cck_tbl |>
+  ggplot(aes(species)
+         ) +
+  geom_bar(fill = "lightgreen") +
+  labs(
+    x = "Species",
+    y = "Frequency",
+    title = "Distribution of Cuckoo Egg Species",
+    caption = "Designed by: Ameenat| Data Source: DAGG Package in R"
+  ) + 
+  theme_classic()
+
+```
+
+## Distribution of Length Across the Cuckoo Egg Species
+
+The boxplot illustrates the distribution of cuckoo egg length (in millimeters) across the six host species. It revealed the spread and outliers that were hidden by averages.
+
+```{r}
+#| fig-cap: "Boxplot of Length Distribution of Cuckoo Egg Species"
+cck_tbl |>
+ggplot(aes(species, length)) +
+geom_boxplot(fill = 'tomato',
+            colour = "black") +
+labs(
+  x = "Species",
+  y = "Length (mm)",
+  title = "Distribution of Length for Cuckoo Egg Species",
+caption = "Designed by: Ameenat| Data Source: DAGG Package in R") +
+  theme_classic()
+```
+
+## Average Breadth Distribution of Cuckoo Egg Species
+
+The bar chart shows the average egg breadth (in millimeters) across the six host species, which remains very consistent  between approximately 16 mm and 17 mm.
+
+```{r}
+#| fig-cap: "Average Breadth Distribution - barchart" 
+cck_tbl |>
+summarise(
+  .by = species,
+  avg_breadth = mean(breadth)) |>
+ggplot(
+    mapping = aes(
+    x = species,
+    y = avg_breadth
+    )
+   ) + 
+geom_col(fill = "lightblue") +
+labs(
+  x = "Species",
+  y = "Average breadth (mm)",
+  title = "Average Breadth Across Cuckoo Egg Species",
+  caption = "Designed by: Ameenat| Data Source: DAGG Package in R"
+    ) +
+theme_classic()
+```
+
+
+## Association between Length and Breadth of Cuckoo Egg Species
+
+The scatter plot shows a moderate positive linear association between cuckoo egg length and breadth (in millimeters), indicated by the upward-sloping trend line.
+```{r}
+#| fig-cap: "Association between length and breadth of  Cuckoo Egg Species"
+cuckoo_tbl |> 
+  ggplot(aes(length, breadth)) +
+  geom_point( col = "blue" ) + 
+  geom_smooth( se = FALSE, 
+              col = "gold",               
+              method = "lm", formula = y ~ x ) + 
+  labs( x = "Length (mm)",
+        y = "Breadth (mm)",
+        title = "Association between length and breadth of Cuckoo eggs", 
+        subtitle = "Length and breadth show a positive association in these data.",
+        caption = "Designed by: Ameenat| Data Source: DAGG Package in R") + 
+  theme_light()
+```
+
+# Inferential Analysis
+## Part 1: Difference in breadth of eggs laid by the bird species.
+
+A one-way Analysis of Variance (ANOVA) using the `aov()` function was conducted to determine whether mean egg breadth differed significantly among the six cuckoo species. 
+
+```{r}
+Anova_breath <- aov(breadth ~ species,
+                    data = cck_tbl)
+summary(Anova_breath)
+```
+
+The results revealed a statistically significant difference in mean egg breadth 
+among the species (F(5, 114) = 10.88, p < 0.001). Since the p-value was below the
+0.05 significance level, the null hypothesis was rejected. 
+
+The Posthoc test was carried using the `TukeyC()`after installing the package `TukeyC`
+```{r}
+#| warning: false
+#| message: false
+
+install.packages("TukeyC")
+```
+
+```{r}
+TukeyC::TukeyC(Anova_breath)
+```
+The results show that hedge sparrow, meadow pipit, tree pipit, pied wagtail and 
+robin belong to the same group (a). This indicates that there are no 
+statistically significant differences in their mean egg breadth. However, wren 
+belongs to a separate group (b), indicating that its mean egg 
+breadth is significantly different from that of the other five species. 
+
+## Part 2: Difference in length of eggs laid by the bird species.
+
+This is done similarly with the differnce in breadth
+```{r}
+Anova_length <- aov(length ~ species,
+                    data = cck_tbl)
+summary(Anova_length)
+TukeyC::TukeyC(Anova_length)
+```
+
+Hedge sparrow and tree pipit belonged to group (a), while meadow pipit belonged 
+to group (b). Pied wagtail and robin shared both groups (a) and (b), indicating 
+that their mean egg lengths were not significantly different from the species in 
+either group. Wren belonged exclusively to group (c), indicating a significant 
+difference in mean egg length compared with all the other species.
+
+
+# Conclusion
+
+The analysis revealed significant differences in egg length and breadth among the
+six cuckoo-associated bird species. Wren consistently recorded the lowest mean 
+values for both dimensions, indicating that its eggs were generally smaller than 
+those of the other species. The descriptive statistics and graphical exploration 
+also showed variations in egg dimensions and the number of observations across 
+species. Overall, the findings demonstrate that egg dimensions vary among the 
+species, although the breadth analysis should be interpreted with some caution due to the departure from normality observed in its residuals.
+
+
